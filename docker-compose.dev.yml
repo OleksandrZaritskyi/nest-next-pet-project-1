@@ -1,0 +1,53 @@
+# Dev override — run with:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# Features:
+#   - Source code mounted as volumes → instant hot-reload
+#   - Backend runs in --debug --watch mode (Node inspector on port 9229)
+#   - Frontend runs next dev with Fast Refresh
+#   - Anonymous volumes keep node_modules from the image (not overwritten by bind mount)
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/prisma:/app/prisma
+      - ./backend/prisma.config.ts:/app/prisma.config.ts
+      - ./backend/tsconfig.json:/app/tsconfig.json
+      - ./backend/tsconfig.build.json:/app/tsconfig.build.json
+      - ./backend/nest-cli.json:/app/nest-cli.json
+      - ./backend/jest.config.js:/app/jest.config.js
+      # Keep container's node_modules (from npm ci) instead of host's
+      - /app/node_modules
+    ports:
+      - "3001:3001"
+      - "9229:9229"
+    environment:
+      NODE_ENV: development
+      # Enable polling for tsc --watch inside Docker on Windows
+      TSC_WATCHFILE: UseFsEventsWithFallbackDynamicPolling
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/next.config.js:/app/next.config.js
+      - ./frontend/tsconfig.json:/app/tsconfig.json
+      - ./frontend/tailwind.config.js:/app/tailwind.config.js
+      - ./frontend/postcss.config.js:/app/postcss.config.js
+      # Keep container's node_modules (from npm ci) instead of host's
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:3001
+      # Enable polling-based file watcher (required for Docker bind mounts on Windows)
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"

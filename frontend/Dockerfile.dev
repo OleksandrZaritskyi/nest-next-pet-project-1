@@ -1,0 +1,13 @@
+FROM node:22-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+# Source code is mounted as a volume — no COPY needed
+
+EXPOSE 3000
+
+# Use --webpack to enable WATCHPACK_POLLING support for Docker on Windows
+CMD ["npx", "next", "dev", "--webpack"]
